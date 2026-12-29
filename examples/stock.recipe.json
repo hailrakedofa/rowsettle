@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "fields": [
+    {
+      "name": "SKU",
+      "left": "SKU",
+      "right": "Item",
+      "key": true,
+      "mode": "exact"
+    },
+    {
+      "name": "Depot",
+      "left": "Depot",
+      "right": "Warehouse",
+      "key": true,
+      "mode": "trim"
+    },
+    {
+      "name": "Description",
+      "left": "Description",
+      "right": "Label",
+      "key": false,
+      "mode": "exact"
+    },
+    {
+      "name": "On hand",
+      "left": "On hand",
+      "right": "Available",
+      "key": false,
+      "mode": "decimal"
+    }
+  ]
+}

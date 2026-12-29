@@ -1,0 +1,6 @@
+{
+  "name":"rowsettle","version":"0.1.1","private":true,
+  "description":"An offline workbench for recurring CSV comparisons and explicit merge decisions",
+  "main":"src/engine.js","bin":{"rowsettle":"src/cli.cjs"},"scripts":{"test":"node --test tests/*.test.cjs","fixtures":"node tools/fixtures.cjs"},
+  "engines":{"node":">=20"},"license":"MIT","keywords":["csv","reconciliation","data-quality","offline","diff","tabular-data"]
+}
