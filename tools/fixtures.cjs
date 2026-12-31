@@ -6,3 +6,5 @@ const json=o=>JSON.stringify(o,null,2)+'\n';w('stock-register.csv',s.left);w('wa
 const report=C.run(C.parse(s.left),C.parse(s.right),s.recipe), choices=Object.fromEntries(report.entries.filter(e=>C.editable(e.status)).map(e=>[e.id,'right']));
 w('accept-incoming.decisions.json',json(C.checkpoint(report,crypto.createHash('sha256').update(JSON.stringify(report)).digest('hex'),choices)));w('expected-merged.csv',C.csv(C.resolve(report,choices)));
 w('warehouse-duplicate.csv',s.right+'B-208;Leeds;Additional line;6\r\n');
+const m=ctx.RowsettleFieldSample;
+w('catalog.csv',m.left.replace(/\r\n/g,'\n'));w('count-sheet.csv',m.right.replace(/\r\n/g,'\n'));w('stocktake.recipe.json',json(m.recipe));

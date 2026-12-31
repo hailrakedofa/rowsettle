@@ -1,4 +1,24 @@
-# Release verification · 0.1.1
+# Release verification
+
+## 0.2.1 · field-review presentation corrections
+
+An independent review of 0.2.0 found three presentation problems: long field names could force document overflow after a choice; a zero-length value and literal `(empty)` appeared identical; collapsing the field controls concealed the actual per-field decisions and could strike out a selected baseline value.
+
+The corrected worksheet preserves the exact comparison, checkpoints and CLI. The status and error lines wrap arbitrary long headers; true empty cells are visually labeled with an accessible zero-character description, rather than reusing a string that could occur in CSV; literal sentinel-like text is identified as literal. The collapsed inspector retains selected-source labels, an explicit pending marker, and normalized write previews without striking through the source that is actually selected.
+
+The additional Chromium groups verify these distinctions through the real interface and file downloads. The test with the long header uses widths of 320 and 390 pixels after keyboard selection, checking status and error messages and preserving the decision when a bad recipe is rejected. Separate downloads contain either the true empty field or the literal string. The mixed stocktake rechecks both chosen and pending fields after collapse. See the [collapsed inspector](fields-collapsed.png), [literal-value inspector](fields-literal.png), and [320px status wrapping](fields-long-header.png).
+
+## 0.2.0 · field-by-field reconciliation
+
+On Linux, Node 24.24.0: **42 test groups passed**, including all 35 previous groups. New tests exercise mixed output (raw identity casing and recipe normalization), a whole-row choice refined into field picks, partial checkpoints, corrupted vectors, incorrect row types, exact v1 structure and the audit's original source record numbers. An exhaustive check covers all 242 non-empty five-field combinations for each of the two representation bases, including blocked partial choices. The original 40,000 × 2 benchmark still resolves all rows: 1,082 changed and 38,918 equal.
+
+Real Chromium 158.0.8127.0 opened the actual standalone file offline: all **17 legacy** acceptance groups and **6 field-review** groups passed. They cover the stocktake, keyboard choices, bulk skips, undo, partial save and reopen through real file inputs, corrupt checkpoint rejection without state loss, accurate preview, field-level audit and exact downloaded browser CSV versus a separate CLI process. In the unfinished queue, completing an identity moves focus to the next identity, and completing the last moves focus to the filter. An unfinished CLI job exited 2 without creating its target. No JavaScript errors or HTTP requests in either suite.
+
+UI checks covered 320, 390, 768, 1024 and 1360px in the new workflow; no document overflow, all tested field controls met 24×24px. From computed styles in both normal and hovered states, the four stocktake field buttons had at least 8.04:1 text contrast and 3.04:1 boundary contrast. The measured keyboard outline was 5.53:1 against its enclosing cell. These are scoped checks, not a full accessibility audit. Open the [desktop worksheet](fields-desktop.png) and [narrow inspector](fields-mobile.png).
+
+The test caught the restored editor collapsing when a whole-row decision was clicked. It now keeps the visible mode stable for that record. The mobile return action is hidden on desktop even after resizing a narrow window. For a fresh run, see the commands below and add `python tests/field_browser.py`. Native Windows/macOS, physical mobile devices, Safari/Firefox, screen readers and real business data were not tested.
+
+## 0.1.1 · original release
 
 Verified on Linux with Node 24.24.0 and actual Chromium 158.0.8127.0, using the single downloadable HTML over `file://` with network disabled.
 

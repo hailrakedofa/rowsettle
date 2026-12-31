@@ -122,31 +122,95 @@
   }
   const editable=s=>s==='added'||s==='removed'||s==='changed';
   // "Keep" means keep baseline values/membership. An unresolved change is never exported silently.
-  function outputRow(review,entry,side){
-    const chosen=entry[side][0];if(!chosen)return null;
-    return chosen.values.map((v,i)=>review.recipe.fields[i].output==='normalized'?normal(v,review.recipe.fields[i].mode):v);
+  const sideCode=s=>s==='left'?'A':s==='right'?'B':fail('Invalid source side.');
+  const fromCode=c=>c==='A'?'left':c==='B'?'right':null;
+  // Field picks follow the immutable ordered indices in entry.changes, not the
+  // source column order. The baseline or incoming raw spelling of agreeing
+  // fields is preserved explicitly, even for a normalized composite identity.
+  function validFieldChoice(e,v){
+    if(e.status!=='changed'||!object(v)||!['left','right'].includes(v.unchanged)||
+       typeof v.picks!=='string'||v.picks.length!==e.changes.length||
+       /[^AB-]/.test(v.picks)||!/[AB]/.test(v.picks))fail('Invalid field choices for this record.');
+    return v;
+  }
+  function pickField(e,old,index,side){
+    const j=e.changes.indexOf(index),code=sideCode(side);
+    if(e.status!=='changed'||j===-1)fail('Only differing fields of a unique changed record can be chosen.');
+    let unchanged='left',picks='-'.repeat(e.changes.length);
+    if(old==='left'||old==='right'){unchanged=old;picks=sideCode(old).repeat(e.changes.length);}
+    else if(old!=null){({unchanged,picks}=validFieldChoice(e,old));}
+    return {unchanged,picks:picks.slice(0,j)+code+picks.slice(j+1)};
+  }
+  const complete=v=>v==='left'||v==='right'||(object(v)&&typeof v.picks==='string'&&!v.picks.includes('-'));
+  function sourcesByField(review,e,choice){
+    validFieldChoice(e,choice);
+    const sides=review.recipe.fields.map(()=>choice.unchanged);
+    e.changes.forEach((index,i)=>{sides[index]=fromCode(choice.picks[i]);});
+    return sides;
+  }
+  const writeValue=(field,value)=>field.output==='normalized'?normal(value,field.mode):value;
+  function outputRow(review,entry,choice){
+    const write=(value,i)=>writeValue(review.recipe.fields[i],value);
+    if(object(choice)){
+      const sides=sourcesByField(review,entry,choice);
+      if(sides.includes(null))fail('Finish choosing every differing field before exporting.');
+      return sides.map((side,i)=>write(entry[side][0].values[i],i));
+    }
+    if(choice!=='left'&&choice!=='right')fail('Every difference needs an explicit decision.');
+    const chosen=entry[choice][0];return chosen?chosen.values.map(write):null;
   }
   function resolve(review,choices){
     const rows=[];
     for(const e of review.entries){
       if(e.status==='conflict'||e.status==='invalid')fail('Resolve duplicate or invalid input rows and compare again.');
-      if(editable(e.status)&&(!own(choices,e.id)||!['left','right'].includes(choices[e.id])))fail('Every difference needs an explicit decision.');
-      const side=e.status==='equal'?'left':choices[e.id];const row=outputRow(review,e,side);if(row)rows.push(row);
+      if(editable(e.status)&&!own(choices,e.id))fail('Every difference needs an explicit decision.');
+      const row=outputRow(review,e,e.status==='equal'?'left':choices[e.id]);if(row)rows.push(row);
     }
     return [review.recipe.fields.map(f=>f.name),...rows];
   }
-  // Binds a compact positional decision vector to a fingerprint of this exact review.
+  // Write the old compact format unchanged unless field choices actually exist.
+  // v2 adds one short vector per F row; no values or identity strings are stored.
   function checkpoint(review,fingerprint,choices){
-    const actions=review.entries.map(e=>!editable(e.status)||!own(choices,e.id)?'-':choices[e.id]==='left'?'A':choices[e.id]==='right'?'B':fail('Invalid decision.')).join('');
-    return {format:'rowsettle.decisions.v1',review:fingerprint,actions};
+    const fieldChoices=[];
+    const actions=review.entries.map(e=>{
+      if(!editable(e.status)||!own(choices,e.id))return '-';
+      const v=choices[e.id];if(!object(v))return sideCode(v);
+      validFieldChoice(e,v);fieldChoices.push(sideCode(v.unchanged)+v.picks);return 'F';
+    }).join('');
+    if(!fieldChoices.length)return {format:'rowsettle.decisions.v1',review:fingerprint,actions};
+    return {format:'rowsettle.decisions.v2',review:fingerprint,actions,fieldChoices};
   }
   function readCheckpoint(review,fingerprint,d){
-    if(!object(d)||d.format!=='rowsettle.decisions.v1'||d.review!==fingerprint||typeof d.actions!=='string'||d.actions.length!==review.entries.length)fail('This checkpoint does not match this exact comparison.');
-    const choices=Object.create(null);
-    for(let i=0;i<d.actions.length;i++){const v=d.actions[i],e=review.entries[i];if(v==='-')continue;
-      if(!editable(e.status)||!['A','B'].includes(v))fail('Checkpoint contains an unknown decision.');
-      choices[e.id]=v==='A'?'left':'right';}
+    if(!object(d)||!['rowsettle.decisions.v1','rowsettle.decisions.v2'].includes(d.format)||
+       d.review!==fingerprint||typeof d.actions!=='string'||d.actions.length!==review.entries.length)
+      fail('This checkpoint does not match this exact comparison.');
+    const v2=d.format==='rowsettle.decisions.v2';
+    if(v2?(!Array.isArray(d.fieldChoices)||!d.fieldChoices.length):own(d,'fieldChoices'))fail('Unexpected field choices in checkpoint.');
+    const choices=Object.create(null);let cursor=0;
+    for(let i=0;i<d.actions.length;i++){
+      const v=d.actions[i],e=review.entries[i];if(v==='-')continue;
+      if(!editable(e.status))fail('Checkpoint contains an unexpected decision.');
+      if(v==='F'&&v2){
+        const vec=d.fieldChoices[cursor++];if(typeof vec!=='string')fail('Missing field choices in checkpoint.');
+        choices[e.id]=validFieldChoice(e,{unchanged:fromCode(vec[0]),picks:vec.slice(1)});
+      }else{
+        const side=fromCode(v);if(!side)fail('Checkpoint contains an unknown decision.');choices[e.id]=side;
+      }
+    }
+    if(v2&&cursor!==d.fieldChoices.length)fail('Extra field choices in checkpoint.');
     return choices;
+  }
+  function audit(review,choices){
+    const decisions=Object.create(null);let hasFields=false;
+    for(const e of review.entries){
+      if(!own(choices,e.id))continue;
+      const v=choices[e.id];if(!object(v)){decisions[e.id]=v;continue;}
+      hasFields=true;
+      // The audit should be readable without knowing a positional encoding.
+      decisions[e.id]={kind:'fields',complete:complete(v),unchanged:v.unchanged,
+        fields:sourcesByField(review,e,v).map((side,i)=>({name:review.recipe.fields[i].name,source:side,record:side?e[side][0].record:null}))};
+    }
+    return {...review,format:hasFields?'rowsettle.review.v2':review.format,decisions};
   }
   function csv(rows,{guard=false,separator=','}={}){
     if(![',',';','\t'].includes(separator))fail('Unsupported separator.');
@@ -163,6 +227,6 @@
       return fields.map(v=>/^[\uFEFF]|[",;\t\r\n]/u.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join(separator);
     }).join('\r\n')+'\r\n';
   }
-  return Object.freeze({parse,normal,validate,run,propose,resolve,outputRow,checkpoint,readCheckpoint,csv,editable,MODES,STATES,MAX});
+  return Object.freeze({parse,normal,validate,run,propose,resolve,outputRow,pickField,complete,writeValue,sourcesByField,audit,checkpoint,readCheckpoint,csv,editable,MODES,STATES,MAX});
 });
 
