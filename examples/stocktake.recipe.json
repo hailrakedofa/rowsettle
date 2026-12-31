@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "fields": [
+    {
+      "name": "SKU",
+      "left": "SKU",
+      "right": "Item",
+      "key": true,
+      "mode": "fold"
+    },
+    {
+      "name": "Depot",
+      "left": "Depot",
+      "right": "Warehouse",
+      "key": true,
+      "mode": "exact"
+    },
+    {
+      "name": "Price",
+      "left": "Catalog price",
+      "right": "Price",
+      "key": false,
+      "mode": "decimal"
+    },
+    {
+      "name": "Units",
+      "left": "Units",
+      "right": "On hand",
+      "key": false,
+      "mode": "decimal",
+      "output": "normalized"
+    },
+    {
+      "name": "Item name",
+      "left": "Item name",
+      "right": "Item name",
+      "key": false,
+      "mode": "fold"
+    }
+  ]
+}

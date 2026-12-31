@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#172942"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E5WGcXlyJxwayMlcKnnmQQ6W3Geb60ZNZu2yWREkFf0=' 'sha256-j44R579ksNnRu4nizRxDH20/MC75b0v67DMAKmS7x68=' 'sha256-Yj/n5C8BQcEIfuW9rNivPJX7EUdiZnLXPUCKQROXuoU='; style-src 'sha256-dKaXzrSrTl3fkQdPuMj3qApdXgZnucY/p0Pvrhd+T78='; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'"><title>Rowsettle · Reconciliation desk</title><style>:root {
+  --canvas:#eaf0f6;
+  --surface:#fff;
+  --heading:#142640;
+  --ink:#24374f;
+  --muted:#4d6078;
+  --line:#bac8d7;
+  --line-soft:#d7e0ea;
+  --band:#f2f5f9;
+  --blue:#264d9a;
+  --blue-light:#e5edff;
+  --focus:#135ac7;
+  --amber:#7c4500;
+  --red:#9e2d3f;
+  color-scheme:light;
+  font-family: system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:15px;
+  line-height:1.45;
+  background:var(--canvas);
+  color:var(--ink);
+}
+* { box-sizing:border-box; }
+body { margin:0; }
+button,input,select { font:inherit; }
+button,select,input[type=search],input[type=text],.import {
+  color:var(--ink); background:var(--surface); border:1px solid #7288a2; border-radius:4px;
+  padding:.4rem .65rem; min-height:36px;
+}
+.import,button,select,summary { cursor:pointer; }
+button:hover:not(:disabled),.import:hover { background:#e7effc; border-color:#718bb2; }
+button:disabled { opacity:.48; cursor:not-allowed; }
+button.primary { color:#fff; background:var(--blue); border-color:var(--blue); font-weight:600; }
+button.primary:hover:not(:disabled) { background:#183c81; }
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.import:focus-within,a:focus-visible,.tablescroll:focus-visible,#inspector:focus-visible {
+  outline:3px solid var(--focus); outline-offset:2px;
+}
+header {
+  background:#172942; color:#fff; display:flex; align-items:center; gap:1.25rem;
+  min-height:53px; padding:.6rem max(2.6vw,12px); border-bottom:3px solid #9cb9ea;
+}
+.wordmark { display:flex; align-items:center; gap:.55rem; font-size:1.23rem; font-weight:700; letter-spacing:-.035em; }
+.wordmark svg { width:26px; height:25px; color:#b9d3ff; }
+header>span:not(.privacy) { color:#d4deec; font-size:.83rem; padding-left:1.1rem; border-left:1px solid #7289a6; }
+.privacy { margin-left:auto; font-size:.77rem; color:#c9d9ee; text-align:right; }
+main,footer { width:min(1440px,95vw); margin:auto; }
+main { min-height:80vh; }
+.mast,.workhead { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.mast { margin:1.25rem 0 .8rem; }
+.eyebrow { font-size:.69rem; font-weight:700; letter-spacing:.09em; color:var(--muted); margin:0 0 .18rem; }
+h1,h2,h3,p { margin-top:0; }
+h1,h2 { color:var(--heading); font-weight:650; letter-spacing:-.025em; margin:0; }
+h1 { font-size:1.7rem; line-height:1.23; }
+h2 { font-size:1.13rem; line-height:1.35; }
+.mast p { color:var(--muted); font-size:.87rem; margin:.3rem 0 0; }
+.has-review .mast { margin:.85rem 0 .45rem; }
+.has-review h1 { font-size:1.28rem; }
+.has-review .mast p { display:none; }
+.sourceband { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); background:var(--surface); }
+.src { display:flex; gap:.75rem; min-width:0; padding:.7rem .85rem; }
+.src+.src { border-left:1px solid var(--line); }
+.src>div { min-width:0; width:100%; }
+.mark { border:1px solid #7289ae; background:#e8f0ff; color:#234376; font:700 .94rem ui-monospace,Consolas,monospace; padding:.24rem .48rem; height:fit-content; }
+.mark.accent { background:#fff0d9; border-color:#c39454; color:#80500d; }
+.src label,.src span:not(.mark) { display:block; }
+.src label { font-weight:650; }
+.src div span:not(.mark) { font:.76rem ui-monospace,Consolas,monospace; color:var(--muted); margin:.2rem 0 .4rem; overflow-wrap:anywhere; }
+.sourcecontrols { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.src .pick { display:inline-flex; padding:.15rem .55rem; min-height:30px; align-items:center; }
+.src .pick span { margin:0!important; color:var(--ink)!important; font:500 .8rem system-ui!important; }
+.src label.delimiter { display:inline-flex; align-items:center; gap:.3rem; font-size:.75rem; font-weight:400; }
+.delimiter select { padding:.1rem .3rem; font-size:.8rem; min-height:30px; }
+input[type=file] { font-size:.81rem; width:100%; max-width:100%; }
+#notice,.exporterror { overflow-wrap:anywhere; }
+#notice { min-height:1.15em; font-size:.84rem; margin:.35rem 0; color:#214a78; }
+#notice[data-error=true],.exporterror { color:var(--red)!important; background:#fff0f2; border-left:3px solid var(--red); padding:.45rem .7rem; }
+details { border:1px solid var(--line); background:var(--surface); min-width:0; }
+summary { padding:.55rem .7rem; font-weight:650; color:var(--heading); background:var(--band); }
+summary span { margin-left:.6rem; font-weight:400; font-size:.79rem; }
+.inside { padding:.7rem; }
+.inside>p { font-size:.86rem; color:var(--muted); max-width:100ch; }
+.mapping { display:grid; gap:.35rem; }
+.fieldrow { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) auto auto; gap:.4rem; align-items:end; }
+.fieldrow label,.tools label { font-size:.75rem; color:var(--muted); }
+.fieldrow select,.fieldrow input[type=text],.tools select,.tools input[type=search] { display:block; width:100%; min-width:0; }
+.fieldrow label:nth-last-child(2) { align-self:center; }
+.bar,.tools { display:flex; align-items:end; gap:.5rem; flex-wrap:wrap; margin:.55rem 0; }
+.import { position:relative; overflow:hidden; }
+.import input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.workhead { margin-top:1.05rem; align-items:end; }
+.workhead>span,#progress { color:var(--muted); font:.76rem ui-monospace,Consolas,monospace; }
+.tools { align-items:end; }
+.search { flex:1; max-width:310px; }
+#progress { margin-left:auto; align-self:center; }
+.reviewgrid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); border:1px solid var(--line); background:var(--surface); }
+.register,aside { min-width:0; }
+.register table { width:100%; border-collapse:collapse; table-layout:fixed; }
+.register th,.register td { font-size:.82rem; text-align:left; padding:.42rem .6rem; border-bottom:1px solid var(--line-soft); overflow-wrap:anywhere; }
+.register th { background:#e6edf5; color:#344961; font-weight:700; }
+.register th:first-child { width:48%; }
+.register th+th,.register td+td { border-left:1px solid var(--line-soft); }
+.register td:first-child { padding:0; }
+.register button.key {
+  display:block;width:100%;text-align:left;border:0;border-radius:0;background:transparent;padding:.48rem .6rem;min-height:34px;
+  font:600 .82rem ui-monospace,Consolas,monospace;overflow-wrap:anywhere;
+}
+.register .key:focus-visible { outline-offset:-3px; }
+.register tr:hover td { background:#f3f6fc; }
+.register tr.selected td { background:var(--blue-light); }
+.selected td:first-child { box-shadow:inset 4px 0 var(--blue); }
+.status { text-transform:capitalize; font-weight:600; }
+.st-changed { color:var(--amber); background:#fffaf0; }
+.st-added { color:#1f53a0; }
+.st-removed,.st-conflict,.st-invalid { color:var(--red); }
+.st-equal { color:#586b81; }
+aside { border-left:1px solid var(--line); padding:.8rem; overflow-wrap:anywhere; }
+aside h3 { font-size:.69rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin:0 0 .35rem; }
+#inspection h4 { color:var(--heading); margin:.2rem 0 .3rem; font:650 1.05rem ui-monospace,Consolas,monospace; }
+#inspection p { margin:.35rem 0 .6rem; }
+.data { width:100%; border-collapse:collapse; table-layout:fixed; }
+.data th,.data td { text-align:left; vertical-align:top; border:1px solid var(--line-soft); font-size:.79rem; padding:.45rem .4rem; overflow-wrap:anywhere; white-space:pre-wrap; }
+.data th { color:#364c67; background:#f3f6fa; font-weight:650; }
+.data td { font-family:ui-monospace,Consolas,monospace; }
+.data .diff th { background:#fff2d9;color:#714100; }
+.data .diff td:nth-child(2) { background:#fff0f2;color:#862337; }
+.data .diff td:nth-child(3) { background:#e8f0ff;color:#173e8e; }
+.emptyvalue,.literal-label { font:italic 600 .75rem system-ui,sans-serif;color:#4d6078; }
+.literal-label { display:block; }
+.emptyvalue { border-bottom:1px dotted currentColor; }
+.selectedsource { display:block;width:fit-content;max-width:100%;margin-top:.35rem;padding:.18rem .42rem;background:#e5edff;border:1px solid #506680;border-radius:3px;color:#24374f;font:650 .75rem system-ui,sans-serif; }
+.fieldstate { display:block;font:500 .74rem system-ui,sans-serif;margin-top:.35rem; }
+.fieldhint { font-size:.82rem;color:var(--ink); }
+.fieldpick { display:block;margin-top:.35rem;min-height:28px;padding:.18rem .45rem;max-width:100%;white-space:normal;font:600 .75rem system-ui,sans-serif;background:#fff;color:#24374f;border-color:#506680; }
+.fieldpick[aria-pressed=true] { color:#fff;background:#264d9a;border-color:#183c81; }
+.fieldpick[aria-pressed=true]:hover { background:#183c81;color:white; }
+.fieldstatus { display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin:.55rem 0;font-size:.81rem; }
+.writevalue { display:block;margin-top:.35rem;font:600 .74rem ui-monospace,monospace;overflow-wrap:anywhere; }
+.mobileback { display:none; }
+.fieldstatus button { font-size:.77rem; }
+.pager { display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.5rem; background:var(--band); }
+.pager span,.note,.sourcepos { font-size:.76rem; color:var(--muted); }
+.choice { margin-top:.7rem; }
+.choice button[aria-pressed=true] { background:var(--blue); color:#fff; font-weight:650; }
+#out { margin:.75rem 0; }
+#intro { background:var(--surface); border:1px solid var(--line); padding:1.1rem; margin-top:1.15rem; }
+.tryfields { margin:1rem 0 0;border-top:1px solid var(--line-soft);padding-top:.8rem;font-size:.88rem; }
+.tryfields button { margin:.2rem 0 .2rem .25rem;font-size:.83rem; }
+#intro li { margin-block:.4rem; color:var(--muted); }
+.tablescroll { overflow:auto; }
+.previewtable { table-layout:auto; }
+.previewtable th,.previewtable td { min-width:7rem; }
+footer { border-top:1px solid var(--line); padding:.85rem 0 1.3rem; font:.73rem ui-monospace,Consolas,monospace; display:flex; justify-content:space-between; gap:.5rem; color:var(--muted); }
+#empty { padding:1rem; }
+.exporterror { margin:0; }
+.skip,.sr { position:absolute;height:1px;width:1px;clip:rect(0,0,0,0);overflow:hidden; }
+.skip:focus { height:auto;width:auto;clip:auto;z-index:1;background:#fff;padding:.5rem; }
+[hidden] { display:none!important; }
+
+@media(max-width:800px) {
+ .mobileback { display:inline-block; }
+ .reviewgrid { grid-template-columns:1fr; }
+ aside { border-left:0;border-top:1px solid var(--line); }
+ .fieldrow { grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:.6rem;border-bottom:1px solid var(--line-soft); }
+ .mast { align-items:start; }
+ .privacy { display:none; }
+}
+@media(max-width:520px) {
+ main,footer { width:94vw; }
+ .sourceband { grid-template-columns:1fr; }
+ .src+.src { border-left:0;border-top:1px solid var(--line); }
+ .mast,.workhead { display:block; }
+ .mast button { margin-top:.55rem; }
+ .fieldrow { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+ .bar button,.bar .import { max-width:100%;white-space:normal;text-align:left; }
+ .tools { align-items:stretch; }
+ .tools>label { width:100%;max-width:none;flex:auto; }
+ #progress { margin-left:0; }
+ .register th,.register td { padding:.42rem; }
+ header { gap:.65rem; min-height:48px; }
+ header>span:not(.privacy) { padding-left:.6rem; font-size:.74rem; }
+ .wordmark { font-size:1.12rem; }
+ .wordmark svg { width:23px; }
+ footer { flex-wrap:wrap; }
+ .data th,.data td { padding:.32rem .25rem; }
+ .has-review .mast { display:flex;align-items:center; }
+ .has-review h1 { font-size:1.25rem; }
+ .has-review .mast button { margin:0;font-size:.77rem; }
+ .has-review .src { padding:.6rem; }
+ .workhead>span { display:block;margin-top:.3rem; }
+}
+</style></head>
+<body><a class="skip" href="#work">Skip to review</a>
+<header><div class="wordmark"><svg aria-hidden="true" width="33" height="31" viewBox="0 0 33 31"><path d="M1 7h13v6H1zm0 10h13v6H1zm18-10h13v6H19zm0 10h13v6H19z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 24v4h17v-4M8 6V2h17v4" fill="none" stroke="currentColor" stroke-width="2"/></svg>Rowsettle</div><span>Reconciliation desk</span><span class="privacy">Files stay on this device</span></header>
+<main id="work"><div class="mast"><div><h1>Compare two exports</h1><p>Match records by identity. Inspect the exceptions before choosing what to keep.</p></div><button id="example">Load inventory example</button></div>
+<section class="sourceband" aria-label="Input sources"><div class="src"><span class="mark">A</span><div><label for="left">Baseline export</label><span id="linfo">No file loaded</span><div class="sourcecontrols"><label class="import pick"><span id="leftpick">Choose file</span><input id="left" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain"></label><label class="delimiter">Delimiter<select id="leftsep" aria-label="Left delimiter"><option value="auto">Auto</option><option value=",">Comma</option><option value=";">Semicolon</option><option value="tab">Tab</option></select></label></div></div></div><div class="src"><span class="mark accent">B</span><div><label for="right">Incoming export</label><span id="rinfo">No file loaded</span><div class="sourcecontrols"><label class="import pick"><span id="rightpick">Choose file</span><input id="right" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain"></label><label class="delimiter">Delimiter<select id="rightsep" aria-label="Right delimiter"><option value="auto">Auto</option><option value=",">Comma</option><option value=";">Semicolon</option><option value="tab">Tab</option></select></label></div></div></div></section>
+<p id="notice" role="status" aria-live="polite"></p>
+<details id="map"><summary>Field map &amp; identity <span id="mapsum"></span></summary><div class="inside"><p>Map each output column once. A key identifies a record; select multiple keys for a compound identity. Unmapped columns will not appear in the merged CSV.</p><div class="mapping" id="fields"></div><div class="bar"><button id="add">Add field</button><button id="run" class="primary">Compare records</button><button id="saveRecipe">Save recipe</button><label class="import">Open recipe<input id="recipe" type="file" accept=".json"></label></div></div></details>
+<section id="review" hidden><div class="workhead"><div><p class="eyebrow">REVIEW REGISTER</p><h2>Record differences</h2></div><span id="totals"></span></div>
+<div class="tools"><label>Show<select id="filter"><option value="attention">Differences &amp; exceptions</option><option value="unfinished">Unfinished decisions</option><option value="all">All records</option></select></label><label class="search">Find in identity<input type="search" id="search" placeholder="Type an ID or key part…"></label><span id="progress"></span></div>
+<div class="reviewgrid"><div class="register"><table><caption class="sr">Comparison register. Select a record to inspect its fields.</caption><thead><tr><th scope="col">Record identity</th><th scope="col">Result</th><th scope="col">Decision</th></tr></thead><tbody id="register"></tbody></table><p id="empty" hidden>No records match this view.</p><div class="pager"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div></div>
+<aside aria-label="Selected record" id="inspector" tabindex="-1"><h3>Record inspection</h3><div id="inspection"></div></aside></div>
+<details id="out"><summary>Decisions &amp; export</summary><div class="inside"><p>Each changed, added or removed identity needs a decision. Unchanged records retain the baseline representation. Duplicate or invalid identities block merging, but not the audit report.</p><div class="bar"><button id="bulkLeft">Keep baseline for undecided in this filter</button><button id="bulkRight">Use incoming for undecided in this filter</button><button id="undo">Undo last decision</button></div><p class="note">Bulk decisions apply to untouched records on all matching pages. They skip partial and finished field choices.</p><div class="bar"><label><input id="guard" type="checkbox" checked> Spreadsheet-safe CSV (may prefix text with an apostrophe)</label></div><details id="preview"><summary>Preview output rows</summary><div class="inside" id="previewbody"></div></details><div class="bar"><button class="primary" id="merge">Export merged CSV</button><button id="audit">Audit report (.json)</button><button id="decisions">Save decisions</button><label class="import">Restore decisions<input id="restore" type="file" accept=".json"></label></div><p id="exportError" class="exporterror" hidden></p></div></details>
+</section><section id="intro"><h2>A file pair, a field map, a decision.</h2><ol><li><strong>Choose two exports.</strong> UTF-8 CSV, TSV or semicolon-delimited files, up to 8 MiB each.</li><li><strong>Define identity.</strong> Pair the same fields even when headers have changed.</li><li><strong>Review the differences.</strong> Keep the original files untouched. Save the recipe to run next time.</li></ol><p class="tryfields"><strong>Price from the catalog, stock from the count sheet?</strong> <button id="mixedExample">Try a field-by-field stocktake</button></p></section></main>
+<footer>Rowsettle 0.2.1 <span>Offline worksheet · no account or server</span></footer><script>/* Rowsettle | MIT. Shared by the offline desk and the Node CLI. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Rowsettle = factory();
+})(globalThis, function () {
+  'use strict';
+  const MODES = ['exact', 'trim', 'fold', 'decimal'];
+  const STATES = ['changed', 'added', 'removed', 'conflict', 'invalid', 'equal'];
+  const MAX = { chars: 8 * 1024 * 1024, rows: 40000, columns: 128, cells: 1200000 };
+  const fail = (s) => { throw new Error(s); };
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  function split(text, sep, first = false) {
+    let out = [], row = [], field = '', state = 'start', touched = false, cells = 0;
+    const push = () => { row.push(field); field = ''; if (row.length > MAX.columns) fail('Too many columns (limit '+MAX.columns+').'); state='start'; };
+    const end = () => { push(); cells += row.length; if(cells > MAX.cells) fail('Too many cells per source (limit '+MAX.cells+').'); out.push(row); if(out.length > MAX.rows+1) fail('Too many records (limit '+MAX.rows+').'); row = []; touched = false; };
+    for(let i=0;i<text.length;i++) {
+      const c=text[i];
+      if(state === 'quoted') { if(c==='"') { if(text[i+1]==='"'){field+='"';i++;}else state='closed'; }else field+=c; continue; }
+      if(c === '\n' || c === '\r') { if(c==='\r' && text[i+1]==='\n')i++; end(); if(first)break; continue; }
+      touched=true;
+      if(c===sep) { push(); continue; }
+      if(state==='closed') fail('Unexpected text after a closing quote at record '+(out.length+1)+'.');
+      if(c==='"') { if(state!=='start')fail('Unexpected quote at record '+(out.length+1)+'.'); state='quoted'; }
+      else { state='plain'; field+=c; }
+    }
+    if(state==='quoted')fail('Unclosed quoted field at record '+(out.length+1)+'.');
+    if(touched || row.length || field || state==='closed')end();
+    return out;
+  }
+  function parse(text, separator='auto') {
+    if(typeof text!=='string'||text.length>MAX.chars)fail('Expected a text file of at most 8 MiB.');
+    if(text[0]==='\uFEFF')text=text.slice(1);
+    if(text.includes('\0'))fail('Unexpected NUL: use a UTF-8 delimited text export.');
+    if(!text)fail('Empty file: a header is required.');
+    let sep=separator;
+    if(sep==='auto'){
+      const options=[',','\t',';'], freq=[0,0,0]; let quoted=false;
+      for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){i++;continue;}quoted=!quoted;continue;}
+        if(!quoted){if(ch==='\r'||ch==='\n')break;const j=options.indexOf(ch);if(j!==-1)freq[j]++;}}
+      sep=options[freq.indexOf(Math.max(...freq))];
+    }
+    if(![',','\t',';'].includes(sep))fail('Unsupported separator.');
+    const [columns,...rows]=split(text,sep);
+    if(columns.some(x=>x.trim()===''))fail('Blank column name: assign a unique header to every column.');
+    if(new Set(columns).size!==columns.length)fail('Duplicate column name: rename the columns before comparing.');
+    rows.forEach((r,i)=>{if(r.length!==columns.length)fail('Record '+(i+2)+' has '+r.length+' fields; expected '+columns.length+'.');});
+    return {columns,rows,separator:sep};
+  }
+  function normal(raw,mode){
+    if(mode==='exact')return raw;
+    const s=raw.trim();
+    if(mode==='trim')return s;
+    if(mode==='fold')return s.normalize('NFC').toLowerCase();
+    if(mode!=='decimal')fail('Unknown comparison mode.');
+    if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return null;
+    const neg=s[0]==='-', v=s.replace(/^[+-]/,''), [a,b='']=v.split('.');
+    const n=(a.replace(/^0+/,'')||'0'), f=b.replace(/0+$/,'');
+    return (neg&&(n!=='0'||f)?'-':'')+n+(f?'.'+f:'');
+  }
+  function validText(v, where){
+    if(v.includes('\0'))fail(where+' contains NUL. Use ordinary Unicode text.');
+    // Code point matching with /u distinguishes isolated surrogates from valid pairs.
+    if(/[\uD800-\uDFFF]/u.test(v))fail(where+' contains invalid Unicode (unpaired surrogate).');
+    return v;
+  }
+  function validate(recipe,left,right){
+    if(!object(recipe)||recipe.version!==1||!Array.isArray(recipe.fields)||!recipe.fields.length||recipe.fields.length>MAX.columns)fail('Expected a version 1 recipe with 1–128 mapped fields.');
+    const used=[new Set(),new Set(),new Set()];
+    let keys=0;
+    const fields=recipe.fields.map((f,i)=>{
+      if(!object(f)||typeof f.key!=='boolean'||!MODES.includes(f.mode))fail('Invalid role or matching rule at mapping '+(i+1)+'.');
+      for(const [j,k] of ['left','right','name'].entries()) { const x=f[k];if(typeof x!=='string'||!x.trim()||used[j].has(x))fail('Missing or repeated '+k+' field at mapping '+(i+1)+'.'); used[j].add(x); }
+      validText(f.name,'Output name at mapping '+(i+1));
+      if(!left.columns.includes(f.left))fail('Baseline is missing mapped column: '+f.left);
+      if(!right.columns.includes(f.right))fail('Incoming file is missing mapped column: '+f.right);
+      if(f.key)keys++;
+      const output=f.output===undefined?'raw':f.output;
+      if(!['raw','normalized'].includes(output))fail('Unknown output format at mapping '+(i+1)+'.');
+      return {name:f.name,left:f.left,right:f.right,key:f.key,mode:f.mode,output};
+    });
+    if(!keys)fail('Select at least one identity key.');
+    return {version:1,fields};
+  }
+  function propose(l,r){
+    const fields=l.columns.filter(x=>r.columns.includes(x)).map(x=>({name:x,left:x,right:x,key:false,mode:'exact'}));
+    // No guessed joins, not even for a header named "id".
+    return {version:1,fields};
+  }
+  function run(l,r,input){
+    const recipe=validate(input,l,r), fs=recipe.fields, ids=fs.map((f,i)=>f.key?i:-1).filter(i=>i!==-1);
+    const groups=new Map(), invalid=[];
+    function ingest(source,side){
+      const ix=fs.map(f=>source.columns.indexOf(f[side]));
+      source.rows.forEach((row,j)=>{
+        const raw=ix.map(i=>row[i]), norm=raw.map((v,i)=>normal(v,fs[i].mode));
+        const record={record:j+2,values:raw};
+        let reason=ids.find(i=>norm[i]===null||norm[i].trim()==='');
+        if(reason!==undefined){invalid.push({id:'!'+side+':'+(j+2),key:ids.map(i=>raw[i]),status:'invalid',reason:'Missing or invalid key: '+fs[reason].name,left:side==='left'?[record]:[],right:side==='right'?[record]:[],changes:[]});return}
+        const key=ids.map(i=>norm[i]), gid=JSON.stringify(key);
+        if(!groups.has(gid))groups.set(gid,{id:gid,key,left:[],right:[],bad:new Set()});
+        const g=groups.get(gid);g[side].push(record);
+        for(let i=0;i<norm.length;i++)if(norm[i]===null)g.bad.add(fs[i].name);
+      });
+    }
+    ingest(l,'left');ingest(r,'right');
+    const entries=[];
+    for(const g of groups.values()){
+      const {id,key,left,right}=g, changes=[];
+      let status,reason='';
+      if(left.length>1||right.length>1){status='conflict';reason='Identity is not unique: '+left.length+' baseline, '+right.length+' incoming.';}
+      else if(g.bad.size){status='invalid';reason='Invalid decimal: '+Array.from(g.bad).join(', ');}
+      else if(!left.length)status='added';else if(!right.length)status='removed';else {
+        for(let i=0;i<fs.length;i++)if(normal(left[0].values[i],fs[i].mode)!==normal(right[0].values[i],fs[i].mode))changes.push(i);
+        status=changes.length?'changed':'equal';
+      }
+      entries.push({id,key,status,reason,left,right,changes});
+    }
+    entries.push(...invalid);
+    const counts=Object.fromEntries(STATES.map(k=>[k,0]));for(const e of entries)counts[e.status]++;
+    return {format:'rowsettle.review.v1',recipe,sources:{left:{columns:l.columns,records:l.rows.length,separator:l.separator},right:{columns:r.columns,records:r.rows.length,separator:r.separator}},counts,entries};
+  }
+  const editable=s=>s==='added'||s==='removed'||s==='changed';
+  // "Keep" means keep baseline values/membership. An unresolved change is never exported silently.
+  const sideCode=s=>s==='left'?'A':s==='right'?'B':fail('Invalid source side.');
+  const fromCode=c=>c==='A'?'left':c==='B'?'right':null;
+  // Field picks follow the immutable ordered indices in entry.changes, not the
+  // source column order. The baseline or incoming raw spelling of agreeing
+  // fields is preserved explicitly, even for a normalized composite identity.
+  function validFieldChoice(e,v){
+    if(e.status!=='changed'||!object(v)||!['left','right'].includes(v.unchanged)||
+       typeof v.picks!=='string'||v.picks.length!==e.changes.length||
+       /[^AB-]/.test(v.picks)||!/[AB]/.test(v.picks))fail('Invalid field choices for this record.');
+    return v;
+  }
+  function pickField(e,old,index,side){
+    const j=e.changes.indexOf(index),code=sideCode(side);
+    if(e.status!=='changed'||j===-1)fail('Only differing fields of a unique changed record can be chosen.');
+    let unchanged='left',picks='-'.repeat(e.changes.length);
+    if(old==='left'||old==='right'){unchanged=old;picks=sideCode(old).repeat(e.changes.length);}
+    else if(old!=null){({unchanged,picks}=validFieldChoice(e,old));}
+    return {unchanged,picks:picks.slice(0,j)+code+picks.slice(j+1)};
+  }
+  const complete=v=>v==='left'||v==='right'||(object(v)&&typeof v.picks==='string'&&!v.picks.includes('-'));
+  function sourcesByField(review,e,choice){
+    validFieldChoice(e,choice);
+    const sides=review.recipe.fields.map(()=>choice.unchanged);
+    e.changes.forEach((index,i)=>{sides[index]=fromCode(choice.picks[i]);});
+    return sides;
+  }
+  const writeValue=(field,value)=>field.output==='normalized'?normal(value,field.mode):value;
+  function outputRow(review,entry,choice){
+    const write=(value,i)=>writeValue(review.recipe.fields[i],value);
+    if(object(choice)){
+      const sides=sourcesByField(review,entry,choice);
+      if(sides.includes(null))fail('Finish choosing every differing field before exporting.');
+      return sides.map((side,i)=>write(entry[side][0].values[i],i));
+    }
+    if(choice!=='left'&&choice!=='right')fail('Every difference needs an explicit decision.');
+    const chosen=entry[choice][0];return chosen?chosen.values.map(write):null;
+  }
+  function resolve(review,choices){
+    const rows=[];
+    for(const e of review.entries){
+      if(e.status==='conflict'||e.status==='invalid')fail('Resolve duplicate or invalid input rows and compare again.');
+      if(editable(e.status)&&!own(choices,e.id))fail('Every difference needs an explicit decision.');
+      const row=outputRow(review,e,e.status==='equal'?'left':choices[e.id]);if(row)rows.push(row);
+    }
+    return [review.recipe.fields.map(f=>f.name),...rows];
+  }
+  // Write the old compact format unchanged unless field choices actually exist.
+  // v2 adds one short vector per F row; no values or identity strings are stored.
+  function checkpoint(review,fingerprint,choices){
+    const fieldChoices=[];
+    const actions=review.entries.map(e=>{
+      if(!editable(e.status)||!own(choices,e.id))return '-';
+      const v=choices[e.id];if(!object(v))return sideCode(v);
+      validFieldChoice(e,v);fieldChoices.push(sideCode(v.unchanged)+v.picks);return 'F';
+    }).join('');
+    if(!fieldChoices.length)return {format:'rowsettle.decisions.v1',review:fingerprint,actions};
+    return {format:'rowsettle.decisions.v2',review:fingerprint,actions,fieldChoices};
+  }
+  function readCheckpoint(review,fingerprint,d){
+    if(!object(d)||!['rowsettle.decisions.v1','rowsettle.decisions.v2'].includes(d.format)||
+       d.review!==fingerprint||typeof d.actions!=='string'||d.actions.length!==review.entries.length)
+      fail('This checkpoint does not match this exact comparison.');
+    const v2=d.format==='rowsettle.decisions.v2';
+    if(v2?(!Array.isArray(d.fieldChoices)||!d.fieldChoices.length):own(d,'fieldChoices'))fail('Unexpected field choices in checkpoint.');
+    const choices=Object.create(null);let cursor=0;
+    for(let i=0;i<d.actions.length;i++){
+      const v=d.actions[i],e=review.entries[i];if(v==='-')continue;
+      if(!editable(e.status))fail('Checkpoint contains an unexpected decision.');
+      if(v==='F'&&v2){
+        const vec=d.fieldChoices[cursor++];if(typeof vec!=='string')fail('Missing field choices in checkpoint.');
+        choices[e.id]=validFieldChoice(e,{unchanged:fromCode(vec[0]),picks:vec.slice(1)});
+      }else{
+        const side=fromCode(v);if(!side)fail('Checkpoint contains an unknown decision.');choices[e.id]=side;
+      }
+    }
+    if(v2&&cursor!==d.fieldChoices.length)fail('Extra field choices in checkpoint.');
+    return choices;
+  }
+  function audit(review,choices){
+    const decisions=Object.create(null);let hasFields=false;
+    for(const e of review.entries){
+      if(!own(choices,e.id))continue;
+      const v=choices[e.id];if(!object(v)){decisions[e.id]=v;continue;}
+      hasFields=true;
+      // The audit should be readable without knowing a positional encoding.
+      decisions[e.id]={kind:'fields',complete:complete(v),unchanged:v.unchanged,
+        fields:sourcesByField(review,e,v).map((side,i)=>({name:review.recipe.fields[i].name,source:side,record:side?e[side][0].record:null}))};
+    }
+    return {...review,format:hasFields?'rowsettle.review.v2':review.format,decisions};
+  }
+  function csv(rows,{guard=false,separator=','}={}){
+    if(![',',';','\t'].includes(separator))fail('Unsupported separator.');
+    function safeField(x){
+      let v=validText(String(x),'CSV cell');
+      if(guard && (/^[\s\uFEFF]*[=+@-]/u.test(v)||/^[\t\r\n]/u.test(v)))v="'"+v;
+      return v;
+    }
+    return rows.map((row,i)=>{
+      const fields=row.map(safeField);
+      if(guard&&i===0&&new Set(fields).size!==fields.length)fail('Spreadsheet-safe output would create duplicate column names. Rename the colliding fields or use exact CSV outside spreadsheet software.');
+      // Quote all dialect characters so auto-detection sees only true separators.
+      // A literal BOM in the first cell must not masquerade as a file BOM.
+      return fields.map(v=>/^[\uFEFF]|[",;\t\r\n]/u.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join(separator);
+    }).join('\r\n')+'\r\n';
+  }
+  return Object.freeze({parse,normal,validate,run,propose,resolve,outputRow,pickField,complete,writeValue,sourcesByField,audit,checkpoint,readCheckpoint,csv,editable,MODES,STATES,MAX});
+});
+
+</script>
+<script>globalThis.RowsettleSample = {
+  left: 'SKU,Depot,Description,On hand\r\nA-104,Bristol,Shipping tape,42\r\nA-109,Bristol,Parcel labels,180\r\nB-201,Leeds,"Mailers, size M",24\r\nB-208,Leeds,Card sleeves,16\r\nB-212,Leeds,Shipping tubes,8\r\nC-318,York,Recycled boxes,36\r\nC-330,York,Document wallets,12\r\n',
+  right: 'Item;Warehouse;Label;Available\r\nA-104;Bristol;Shipping tape;39\r\nA-109;Bristol;Parcel labels;180.0\r\nB-201;Leeds;Mailers, size M;24\r\nB-208;Leeds;Card sleeves;12\r\nC-318;York;Recycled boxes;36\r\nC-330;York;Document wallets (A4);12\r\nC-339;York;Packing paper;50\r\n',
+  recipe: {version:1,fields:[
+    {name:'SKU',left:'SKU',right:'Item',key:true,mode:'exact'},
+    {name:'Depot',left:'Depot',right:'Warehouse',key:true,mode:'trim'},
+    {name:'Description',left:'Description',right:'Label',key:false,mode:'exact'},
+    {name:'On hand',left:'On hand',right:'Available',key:false,mode:'decimal'}
+  ]}
+};
+globalThis.RowsettleFieldSample = {
+  left: 'SKU,Depot,Catalog price,Units,Item name\r\nR-017,Leeds,9.90,42,Cable reel\r\nR-018,York,5.00,18,Labels\r\nR-019,Leeds,12.50,8,Tool case\r\n',
+  right: 'Item,Warehouse,Price,On hand,Item name\r\nR-018,York,5,18,Labels\r\nr-017,Leeds,11.25,0039.00,CABLE REEL\r\nR-019,Leeds,12.50,6,Tool case\r\nR-020,York,2.00,9,Tape\r\n',
+  recipe: {version:1,fields:[
+    {name:'SKU',left:'SKU',right:'Item',key:true,mode:'fold'},
+    {name:'Depot',left:'Depot',right:'Warehouse',key:true,mode:'exact'},
+    {name:'Price',left:'Catalog price',right:'Price',key:false,mode:'decimal'},
+    {name:'Units',left:'Units',right:'On hand',key:false,mode:'decimal',output:'normalized'},
+    {name:'Item name',left:'Item name',right:'Item name',key:false,mode:'fold'}
+  ]}
+};
+</script>
+<script>(() => {
+  'use strict';
+  const C=Rowsettle, $=s=>document.getElementById(s), P=12;
+  const rawFiles={left:null,right:null};
+  const S={left:null,right:null,recipe:{version:1,fields:[]},review:null,choices:Object.create(null),stack:[],page:0,sel:null,reading:{left:0,right:0},rev:0};
+  const elem=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
+  const clear=n=>n.replaceChildren();
+  function notice(msg='',bad=false){$('notice').textContent=msg;$('notice').dataset.error=bad;}
+  const pending=()=>Object.keys(S.choices).length>0;
+  const replaceOK=()=>!pending()||window.confirm('Replace the current review and clear its decisions? Cancel to save a decisions checkpoint first.');
+  window.addEventListener('beforeunload',e=>{if(pending()){e.preventDefault();e.returnValue='';}});
+  function invalidate(){$('exportError').hidden=true;S.rev++;S.fieldsPanel=null;S.review=null;document.body.classList.remove('has-review');S.choices=Object.create(null);S.stack=[];S.sel=null;S.page=0;$('review').hidden=true;$('intro').hidden=false;}
+  function fileInfo(side){const o=S[side];$(side+'pick').textContent=o?'Replace file':'Choose file';$(side==='left'?'linfo':'rinfo').textContent=o?o.name+' · '+o.data.rows.length+' records · '+o.data.columns.length+' columns · '+({',':'comma',';':'semicolon','\t':'tab'}[o.data.separator]):'No file loaded';}
+  function suggest(){S.recipe=S.left&&S.right?C.propose(S.left.data,S.right.data):{version:1,fields:[]};}
+  async function read(file,limit=8388608){
+    if(file.size>limit)throw Error('File exceeds the '+(limit===8388608?'8 MiB':'allowed')+' limit.');
+    return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+  }
+  function option(v,txt){const o=elem('option',txt);o.value=v;return o;}
+  function select(options,value,label,cb){const n=elem('select');for(const p of options)n.append(option(...p));n.value=value;n.setAttribute('aria-label',label);n.onchange=()=>cb(n.value);return n;}
+  function lab(str,node){const n=elem('label',str);n.append(node);return n;}
+  function fieldList(){
+    const ready=!!(S.left&&S.right);$('add').disabled=$('run').disabled=$('saveRecipe').disabled=!ready;$('recipe').disabled=!ready;
+    $('mapsum').textContent=S.recipe.fields.length+' fields · '+S.recipe.fields.filter(f=>f.key).length+' key columns';
+    const box=$('fields');clear(box);if(!ready){box.append(elem('p','Choose both source files to start mapping.'));return;}
+    S.recipe.fields.forEach((f,i)=>{
+      const row=elem('div',undefined,'fieldrow'),n=elem('input');n.type='text';n.value=f.name;n.setAttribute('aria-label','Output name '+(i+1));n.oninput=()=>{if(!replaceOK()){n.value=f.name;return;}f.name=n.value;invalidate();notice('Mapping changed. Compare records again.');};
+      const ch=(k,v)=>{if(!replaceOK()){fieldList();return;}f[k]=v;invalidate();$('mapsum').textContent=S.recipe.fields.length+' fields · '+S.recipe.fields.filter(f=>f.key).length+' key columns';notice('Mapping changed. Compare records again.');};
+      const opts=t=>[['','Choose column'],...S[t].data.columns.map(c=>[c,c])];
+      const left=select(opts('left'),f.left,'Baseline column '+(i+1),v=>ch('left',v)),right=select(opts('right'),f.right,'Incoming column '+(i+1),v=>ch('right',v));
+      const m=select([['exact','Exact text'],['trim','Trim edges'],['fold','Trim + lower'],['decimal','Exact decimal']],f.mode,'Compare rule '+(i+1),v=>ch('mode',v));
+      const fmt=select([['raw','Original text'],['normalized','Apply rule']],f.output||'raw','Output format '+(i+1),v=>ch('output',v));
+      const key=elem('input');key.type='checkbox';key.checked=f.key;key.setAttribute('aria-label','Identity key '+(i+1));key.onchange=()=>ch('key',key.checked);
+      const del=elem('button','Remove');del.setAttribute('aria-label','Remove mapping '+(i+1));del.onclick=()=>{if(!replaceOK())return;S.recipe.fields.splice(i,1);invalidate();fieldList();$('add').focus();};
+      row.append(lab('Output field',n),lab('Baseline',left),lab('Incoming',right),lab('Compare',m),lab('Write as',fmt),lab('Key ',key),del);box.append(row);
+    });
+  }
+  function parseCurrent(side){
+    const src=rawFiles[side];if(!src)return;
+    const sep=$(side+'sep').value;
+    S[side]={name:src.name,data:C.parse(src.raw,sep==='tab'?'\t':sep)};
+    fileInfo(side);suggest();fieldList();$('map').open=!!(S.left&&S.right);
+    notice(S.left&&S.right?'Choose key columns and compare.':'Choose the other export.');
+  }
+  for(const side of ['left','right']){
+    $(side+'sep').onchange=()=>{
+      if(!rawFiles[side])return;
+      if(!replaceOK()){$(side+'sep').value=rawFiles[side].selection||'auto';return;}rawFiles[side].selection=$(side+'sep').value;
+      S[side]=null;invalidate();fileInfo(side);fieldList();
+      try{parseCurrent(side);}catch(e){notice(rawFiles[side].name+': '+e.message,true);}
+    };
+    $(side).onchange=async()=>{
+      const file=$(side).files[0];if(!file)return;if(!replaceOK()){$(side).value='';return;}
+      const gen=++S.reading[side];rawFiles[side]=null;S[side]=null;invalidate();fileInfo(side);fieldList();notice('Reading '+file.name+'…');
+      try{const raw=await read(file);if(gen!==S.reading[side])return;rawFiles[side]={name:file.name,raw,selection:$(side+'sep').value};parseCurrent(side);}
+      catch(e){if(gen===S.reading[side])notice(file.name+': '+e.message,true);}finally{if(gen===S.reading[side])$(side).value='';}
+    };
+  }
+  $('add').onclick=()=>{if(!replaceOK())return;S.recipe.fields.push({name:'',left:'',right:'',key:false,mode:'exact'});invalidate();fieldList();$('fields').lastChild.querySelector('input').focus();};
+  function compare(){if(!replaceOK())return;invalidate();try{S.review=C.run(S.left.data,S.right.data,S.recipe);S.recipe=S.review.recipe;fieldList();document.body.classList.add('has-review');$('filter').value='attention';$('search').value='';$('review').hidden=false;$('intro').hidden=true;$('map').open=false;$('out').open=false;notice('Comparison ready. Inputs have not been changed.');render();}catch(e){notice(e.message,true);$('map').open=true;}}
+  $('run').onclick=compare;
+  function loadExample(data,names,message){
+    if(!replaceOK())return false;invalidate();
+    for(const side of ['left','right']){
+      ++S.reading[side];$(side+'sep').value='auto';const name='Sample · '+names[side];
+      rawFiles[side]={name,raw:data[side]};S[side]={name,data:C.parse(data[side])};$(side).value='';fileInfo(side);
+    }
+    S.recipe=JSON.parse(JSON.stringify(data.recipe));fieldList();compare();notice(message);return !!S.review;
+  }
+  $('example').onclick=()=>loadExample(RowsettleSample,{left:'stock-register.csv',right:'warehouse-count.csv'},'Sample loaded: the stock register and a warehouse count. Choose a record to inspect.');
+  $('mixedExample').onclick=()=>{
+    if(loadExample(RowsettleFieldSample,{left:'catalog.csv',right:'count-sheet.csv'},'Stocktake example: keep the catalog price for R-017 and take its new warehouse count.')){
+      S.fieldsPanel={id:S.sel,open:true};render();$('field-mode')?.focus();
+    }
+  };
+  function button(str,fn){const b=elem('button',str);b.onclick=fn;return b;}
+  function download(name,text,type){const a=elem('a');const url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  function jsonfile(name,v){download(name,JSON.stringify(v,null,2)+'\n','application/json');}
+  $('saveRecipe').onclick=()=>{try{jsonfile('rowsettle-recipe.json',C.validate(S.recipe,S.left.data,S.right.data));notice('Recipe exported. It contains field names and rules, not records.');}catch(e){notice(e.message,true);}};
+  $('recipe').onchange=async()=>{const f=$('recipe').files[0],rev=S.rev;if(!f)return;try{const raw=await read(f,262144);if(rev!==S.rev)return;const recipe=C.validate(JSON.parse(raw),S.left.data,S.right.data);if(!replaceOK())return;invalidate();S.recipe=recipe;fieldList();$('map').open=true;notice('Recipe loaded. Compare records to apply it.');}catch(e){notice(e.message,true);}finally{$('recipe').value='';}};
+  C.STATES.forEach(k=>$('filter').append(option(k,k[0].toUpperCase()+k.slice(1))));
+  const visible=()=>{const q=$('search').value.toLowerCase(),s=$('filter').value;return S.review.entries.filter(x=>(s==='all'||(s==='attention'?x.status!=='equal':s==='unfinished'?C.editable(x.status)&&!C.complete(S.choices[x.id]):x.status===s))&&(!q||x.key.some(k=>k.toLowerCase().includes(q))));};
+  for(const name of ['filter','search'])$(name).addEventListener(name==='filter'?'change':'input',()=>{S.page=0;S.sel=null;render();});
+  $('prev').onclick=()=>{S.page--;S.sel=null;render();};$('next').onclick=()=>{S.page++;S.sel=null;render();};
+  function decide(list,choice){const old=[];for(const e of list){const before=S.choices[e.id];if(!C.editable(e.status)||before===choice||((before&&typeof before==='object')&&(choice&&typeof choice==='object')&&before.unchanged===choice.unchanged&&before.picks===choice.picks))continue;old.push([e.id,before||null]);if(choice==null)delete S.choices[e.id];else S.choices[e.id]=choice;}
+    if(old.length){S.stack.push(old);if(S.stack.length>30)S.stack.shift();}render();notice(old.length+' decision'+(old.length===1?'':'s')+' updated.');}
+  for(const [id,side] of [['bulkLeft','left'],['bulkRight','right']])$(id).onclick=()=>decide(visible().filter(e=>!S.choices[e.id]),side);
+  $('undo').onclick=()=>{const prev=S.stack.pop();if(!prev)return;for(const [id,s] of prev){if(s)S.choices[id]=s;else delete S.choices[id];}render();notice('Last decision action undone.');};
+  const sourceLabel=side=>side==='left'?'A · Baseline':'B · Incoming';
+  const split=v=>v!=null&&typeof v==='object';
+  const picked=v=>v.picks.replace(/-/g,'').length;
+  const decisionLabel=v=>v==='left'?'Keep A':v==='right'?'Use B':split(v)?'Fields '+picked(v)+'/'+v.picks.length:'Undecided';
+  function restoreDecisionFocus(e,id){
+    // A completed row vanishes from Unfinished decisions. Do not leave focus
+    // on the same field button in a different identity.
+    const target=S.sel===e.id?$(id):null;
+    (target||$('register').querySelector('tr.selected button')||$('filter')).focus();
+  }
+  function appendValue(cell,raw){
+    if(raw===''){
+      const mark=elem('span','Empty cell','emptyvalue');mark.append(elem('span',' (zero characters)','sr'));cell.append(mark);return;
+    }
+    // Literal sentinel-like text must not look or sound like a zero-length cell.
+    if(['(empty)','Empty cell','—','No source record'].includes(raw))cell.append(elem('span','Literal text:','literal-label'));
+    cell.append(elem('span',raw,'rawvalue'));
+  }
+  function inspect(e){
+    const box=$('inspection');clear(box);if(!e){box.append(elem('p','Select a record from the register.'));return;}
+    box.append(elem('h4',e.key.map(k=>k||'(empty)').join(' / ')),elem('p',e.reason||({changed:'Mapped values differ.',added:'Present only in the incoming file.',removed:'Present only in the baseline file.',equal:'All mapped values agree under the recipe.'}[e.status]||'')));
+    const pos=list=>list.map(v=>v.record).slice(0,10).join(', ')+(list.length>10?'…':'');
+    box.append(elem('p','A record: '+(pos(e.left)||'—')+'    ·    B record: '+(pos(e.right)||'—'),'sourcepos'));
+    const choice=S.choices[e.id],open=e.status==='changed'&&(S.fieldsPanel?.id===e.id?S.fieldsPanel.open:split(choice));
+    if(C.editable(e.status)){
+      const bar=elem('div',undefined,'bar choice');
+      bar.setAttribute('role','group');bar.setAttribute('aria-label','Decision for this record');
+      for(const [side,title] of [['left','Keep baseline'],['right','Use incoming']]){
+        const b=button(title,()=>{if(e.status==='changed')S.fieldsPanel={id:e.id,open:!!open};decide([e],side);restoreDecisionFocus(e,'row-'+side);});b.id='row-'+side;
+        b.setAttribute('aria-pressed',String(choice===side));bar.append(b);
+      }
+      if(e.status==='changed'){
+        const toggle=button(open?'Hide field controls':'Choose by field',()=>{
+          S.fieldsPanel={id:e.id,open:!open};render();$('field-mode')?.focus();
+        });
+        toggle.id='field-mode';toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-controls','field-evidence');bar.append(toggle);
+      }
+      box.append(bar);
+    }
+    if(open||split(choice)){
+      const unchanged=split(choice)?choice.unchanged:choice==='right'?'right':'left';
+      const info=elem('p',(open?'Choose A or B for each changed field. ':'')+'Keys and agreeing fields keep '+sourceLabel(unchanged)+'; the recipe still controls output formatting.','fieldhint');
+      box.append(info);
+    }
+    const t=elem('table',undefined,'data');t.id='field-evidence';const h=elem('thead'),tr=elem('tr');['Output field','A · Baseline','B · Incoming'].forEach(x=>{const th=elem('th',x);th.scope='col';tr.append(th);});h.append(tr);t.append(h);
+    const tb=elem('tbody');S.recipe.fields.forEach((f,i)=>{const r=elem('tr');const th=elem('th',f.name);th.scope='row';
+      const pos=e.changes.indexOf(i),source=split(choice)?({A:'left',B:'right'}[choice.picks[pos]]):choice;
+      if(pos!==-1){
+        r.className='diff';th.append(elem('span',' (changed)','sr'));
+        if(!source)th.append(elem('span','No choice yet','fieldstate'));
+        if(source&&f.output==='normalized'){
+          const raw=e[source][0].values[i],written=C.writeValue(f,raw);
+          if(raw!==written)th.append(elem('span','Writes: '+(written===''?'empty cell (zero characters)':written),'writevalue'));
+        }
+      }r.append(th);for(const side of ['left','right']){
+        const n=e[side].length,td=elem('td');
+        if(!n)td.append(elem('span','No source record','emptyvalue'));
+        else{
+          for(const [j,witness] of e[side].slice(0,4).entries()){
+            if(j)td.append(document.createElement('br'));
+            appendValue(td,witness.values[i]);
+          }
+          if(n>4)td.append(elem('span','… '+(n-4)+' more (see audit)','literal-label'));
+        }
+        if(!open&&pos!==-1&&source===side)td.append(elem('span','Selected '+(side==='left'?'A':'B'),'selectedsource'));
+        if(open&&pos!==-1){
+          const mark=side==='left'?'A':'B',id='pick-'+i+'-'+side;
+          const selected=split(choice)?choice.picks[pos]===mark:choice===side;
+          const b=button((selected?'Selected ':'Use ')+mark,()=>{
+            const next=C.pickField(e,S.choices[e.id],i,side);decide([e],next);
+            notice(f.name+': '+sourceLabel(side)+'. '+picked(next)+' of '+next.picks.length+' changed fields chosen.');
+            restoreDecisionFocus(e,id);
+          });
+          b.className='fieldpick';b.id=id;b.setAttribute('aria-label','Use '+(side==='left'?'baseline':'incoming')+' for '+f.name);b.setAttribute('aria-pressed',String(selected));td.append(b);
+        }
+        r.append(td);
+      }tb.append(r);});t.append(tb);box.append(t);
+    if(split(choice)){
+      const bar=elem('div',undefined,'fieldstatus');
+      bar.append(elem('span',picked(choice)+' of '+choice.picks.length+' changed fields chosen'+(C.complete(choice)?' · Ready':'. Finish this record before exporting.')));
+      const reset=button('Clear this record',()=>{S.fieldsPanel={id:e.id,open:true};decide([e],null);notice('Record is undecided. Undo can restore its field choices.');$('field-mode')?.focus();});
+      bar.append(reset);box.append(bar);
+    }
+  }
+  function render(){const rev=S.review;if(!rev)return;const all=visible(), pages=Math.max(1,Math.ceil(all.length/P));S.page=Math.max(0,Math.min(pages-1,S.page));const slice=all.slice(S.page*P,(S.page+1)*P);
+    if(!slice.some(e=>e.id===S.sel))S.sel=slice[0]?.id||null;
+    clear($('register'));for(const e of slice){const row=elem('tr');const b=button(e.key.map(k=>k||'(empty)').join(' / '),()=>{S.sel=e.id;render();if(matchMedia('(max-width:800px)').matches){$('inspector').focus();}else{$('register').querySelector('tr.selected button')?.focus();}});b.className='key';b.setAttribute('aria-pressed',String(S.sel===e.id));const td=elem('td');td.append(b);row.append(td,elem('td',e.status,'status st-'+e.status),elem('td',C.editable(e.status)?decisionLabel(S.choices[e.id]):'—'));if(S.sel===e.id)row.className='selected';$('register').append(row);}
+    const {counts:c}=rev, nd=c.added+c.removed+c.changed,started=Object.values(S.choices),done=started.filter(C.complete).length,partial=started.length-done, exceptions=c.invalid+c.conflict;
+    $('totals').textContent=c.changed+' changed · '+c.added+' added · '+c.removed+' removed · '+c.equal+' equal · '+exceptions+' exceptions';
+    $('progress').textContent=done+' / '+nd+' decisions'+(partial?' · '+partial+' partial':'');$('page').textContent=all.length?(S.page*P+1)+'–'+(S.page*P+slice.length)+' of '+all.length:'0 records';$('prev').disabled=!S.page;$('next').disabled=S.page>=pages-1;$('empty').hidden=!!all.length;
+    $('merge').disabled=!!exceptions||done<nd;$('undo').disabled=!S.stack.length;const todo=all.some(e=>C.editable(e.status)&&!S.choices[e.id]);$('bulkLeft').disabled=$('bulkRight').disabled=!todo;
+    inspect(slice.find(e=>e.id===S.sel));
+    if(slice.length){
+      const back=button('Back to selected record',()=>$('register').querySelector('tr.selected button')?.focus());
+      back.className='mobileback';$('inspection').append(back);
+    }
+    if($('preview').open)preview();
+  }
+  function preview(){
+    const box=$('previewbody');clear(box);if(!S.review)return;
+    let kept=0,unresolved=0;const first=[];
+    for(const e of S.review.entries){
+      const side=e.status==='equal'?'left':S.choices[e.id];if(!C.complete(side)){unresolved++;continue;}
+      const row=C.outputRow(S.review,e,side);if(row){kept++;if(first.length<15)first.push(row);}
+    }
+    box.append(elem('p','Preview: '+Math.min(kept,15)+' of '+kept+' currently included rows. '+unresolved+' undecided or blocked. Before optional spreadsheet escaping.'));
+    if(!first.length)return;
+    const t=elem('table',undefined,'data previewtable'),h=elem('thead'),r=elem('tr'),body=elem('tbody');
+    for(const f of S.recipe.fields)r.append(elem('th',f.name));h.append(r);t.append(h);
+    for(const row of first){const tr=elem('tr');for(const v of row){const td=elem('td');appendValue(td,v);tr.append(td);}body.append(tr);}t.append(body);
+    const wrap=elem('div',undefined,'tablescroll');wrap.tabIndex=0;wrap.setAttribute('aria-label','Scrollable merged preview');wrap.append(t);box.append(wrap);
+  }
+  $('preview').ontoggle=()=>{if($('preview').open)preview();};
+  $('guard').onchange=()=>{$('exportError').hidden=true;};
+  $('merge').onclick=()=>{$('exportError').hidden=true;try{const rows=C.resolve(S.review,S.choices);download('rowsettle-merged.csv',C.csv(rows,{guard:$('guard').checked}),'text/csv;charset=utf-8');notice((rows.length-1)+' mapped records exported.');}catch(e){notice(e.message,true);$('exportError').textContent=e.message;$('exportError').hidden=false;}};
+  $('audit').onclick=()=>{jsonfile('rowsettle-review.json',C.audit(S.review,S.choices));notice('Audit exported with source values, source record numbers and decisions.');};
+  async function fingerprint(review){if(!globalThis.crypto?.subtle)throw Error('Decision checkpoints need a browser with Web Crypto. Use localhost or export the audit.');const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(review)));return [...new Uint8Array(h)].map(n=>n.toString(16).padStart(2,'0')).join('');}
+  $('decisions').onclick=async()=>{const rev=S.review;try{const digest=await fingerprint(rev);if(!rev||S.review!==rev)return;jsonfile('rowsettle-decisions.json',C.checkpoint(rev,digest,S.choices));notice('Decision checkpoint exported. It is bound to this comparison.');}catch(e){notice(e.message,true);}};
+  $('restore').onchange=async()=>{const f=$('restore').files[0],rev=S.review;if(!f)return;try{const input=JSON.parse(await read(f));const hash=await fingerprint(rev);if(rev!==S.review)return;
+    const choices=C.readCheckpoint(rev,hash,input);if(!replaceOK())return;S.choices=choices;S.stack=[];render();notice('Decisions restored.');}catch(e){notice(e.message,true);}finally{$('restore').value='';}};
+  fieldList();
+})();
+</script></body></html>
